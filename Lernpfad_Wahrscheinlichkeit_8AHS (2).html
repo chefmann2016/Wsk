@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wahrscheinlichkeit · Lernpfad für die 8. Klasse AHS</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172d33;background:#f1f6f4;--ink:#123e3c;--accent:#07685f;--gold:#a04413}*{box-sizing:border-box}body{margin:0}header{background:#123e3c;color:white;padding:2rem max(5vw,calc((100% - 940px)/2));}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;margin:.4em 0}main{max-width:980px;margin:auto;padding:1rem}nav{display:flex;flex-wrap:wrap;gap:.45rem;margin:1rem 0}button,select,input{font:inherit}button,select{border:1px solid #61817d;padding:.45rem .75rem;border-radius:.45rem;background:white;color:var(--ink)}button,summary,select{cursor:pointer}button[aria-current],button.primary{background:var(--accent);color:white}button:hover:not(:disabled){box-shadow:0 0 0 2px #8ebeb3}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #c35c24;outline-offset:3px}section,.exercise{background:white;border:1px solid #cbded8;border-radius:.8rem;padding:clamp(.9rem,3vw,1.7rem);margin-bottom:1rem}.exercise{background:#f8fbfa;margin:.8rem 0}.lab{background:#e5f2ee;padding:1rem;border-radius:.65rem;margin:1rem 0}.row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}h2,h3{line-height:1.2;color:var(--ink)}h2{margin-top:0}h3{margin-top:.35rem}input[type=text]{max-width:100%;width:12rem;padding:.45rem;border:1px solid #61817d;border-radius:.35rem}progress{width:min(100%,300px);accent-color:var(--accent)}output{display:block;margin:.5rem 0}.good{color:#00574d;font-weight:700}.retry{color:#943908;font-weight:700}.token{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;color:white;background:#07685f;font-weight:700;margin:.2rem}.token.r{background:#a04413}.pop{animation:pop .35s ease-out both}@keyframes pop{from{transform:translateY(-14px) scale(.6);opacity:.25}}canvas{width:100%;display:block;background:white;border-radius:.35rem;margin:.5rem 0}table{border-collapse:collapse;width:100%}td,th{padding:.35rem;text-align:left;border-bottom:1px solid #b3ccc5}details{margin:.5rem 0}footer{margin:1.2rem 0;color:#365552}a{color:#00594f}fieldset{border:0;padding:0;margin:0}legend{margin-bottom:.55rem;font-weight:650}.option{display:block;margin:.35rem 0}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important}}
+</style>
+<header><div>Mathematik · 8. Klasse AHS</div><h1>Zufall verstehen</h1><p>Vom ersten Würfelwurf zur Binomialverteilung</p></header>
+<main>
+<p>Wähle eine Station oder arbeite sie der Reihe nach durch. Probiere zuerst die Simulation aus und überprüfe danach dein Verständnis. Plane etwa zwei Unterrichtsstunden ein, mit dem SRDP-Selbstcheck bei Bedarf länger.</p>
+<div id="status"></div><progress id="progress" aria-label="Gelöste Aufgaben"></progress>
+<nav id="nav" aria-label="Stationen"></nav><div id="stage"></div><div id="paging" class="row"></div>
+<footer>Lehrplanbezug zur AHS-Oberstufe. Die Stationen 1–3 wiederholen Wahrscheinlichkeitsgrundlagen der 6. Klasse. Die Stationen 4–5 vertiefen die diskreten Verteilungen der 7. Klasse. <a href="https://ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&amp;Anlage=1&amp;Gesetzesnummer=10008568&amp;FassungVom=2026-09-27">AHS-Lehrplan im RIS</a> · <a href="https://www.matura.gv.at/index.php?eID=dumpFile&amp;f=6750&amp;t=f&amp;token=588f384e3490186b5f990a0c5023bb238b0bc081">SRDP-Grundkompetenzen</a></footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const percent = x => (100*x).toLocaleString('de-AT',{maximumFractionDigits:2})+' %';
+const num = x => x.toLocaleString('de-AT',{maximumFractionDigits:3});
+const labs = {};
+const part1='https://www.matura.gv.at/index.php?eID=dumpFile&amp;f=7082&amp;t=f&amp;token=2577cce3728c874e83799533754005d050495917';
+const part2='https://www.matura.gv.at/index.php?eID=dumpFile&amp;f=7085&amp;t=f&amp;token=f02f9631d0f15f1b0d43fddab18dd88040efa63e';
+const stations = [
+{title:'Zufall und Häufigkeit', theory:'Beim fairen Würfel ist der Grundraum Ω = {1, 2, 3, 4, 5, 6}. Das Ereignis „gerade Zahl“ umfasst {2, 4, 6}. Weil alle sechs Ergebnisse gleich wahrscheinlich sind, gilt P(gerade) = 3/6. Die relative Häufigkeit zählt dagegen die tatsächlich beobachteten Treffer geteilt durch die Zahl der Würfe. Sie kann schwanken und stabilisiert sich bei vielen unabhängigen Würfen typischerweise nahe bei 1/2.', lab:'dice', qs:[
+['Kreuze alle Ergebnisse an, die zum Ereignis „Augenzahl größer als 4“ gehören.',['1','4','5','6'],[2,3],'„Größer als 4“ beginnt bei 5.','Das Ereignis ist {5, 6}.'],
+['Berechne P(Augenzahl größer als 4) beim fairen Würfel.',null,1/3,'Zähle günstige und mögliche Ergebnisse.','Zwei der sechs gleich wahrscheinlichen Ergebnisse sind günstig, also 2/6 = 1/3.'],
+['Bei 20 Würfen fallen 7 gerade Zahlen. Gib die relative Häufigkeit an.',null,.35,'Teile die beobachteten Treffer durch die Zahl der Würfe.','7/20 = 35 %. Die Modellwahrscheinlichkeit bleibt 50 %.']]},
+{title:'Baumdiagramm und Pfadregeln',theory:'In einer Urne liegen 3 rote (R) und 2 blaue (B) Kugeln. Ein Pfad beschreibt die Reihenfolge der beiden Ziehungen. Multipliziere die Wahrscheinlichkeiten entlang eines Pfades. Addiere die Wahrscheinlichkeiten aller vollständigen Pfade, die zum Ereignis gehören. Die Äste ab jedem Knoten ergeben zusammen 1.',lab:'urn',qs:[
+['Ergänze beim Ziehen ohne Zurücklegen die Wahrscheinlichkeit am blauen Ast nach einer roten Kugel.',null,.5,'Nach Rot bleiben zwei rote und zwei blaue Kugeln.','Von den vier verbleibenden Kugeln sind zwei blau, also 2/4.'],
+['Berechne P(RB) ohne Zurücklegen.',null,.3,'Multipliziere die beiden Astwahrscheinlichkeiten.','P(RB) = 3/5 · 2/4 = 3/10.'],
+['Wähle alle Pfade für „genau eine rote Kugel“.',['RR','RB','BR','BB'],[1,2],'Achte auch auf die Reihenfolge Blau–Rot.','RB und BR erfüllen die Bedingung.'],
+['Berechne P(genau eine rote Kugel) mit Zurücklegen.',null,.48,'Addiere die Pfade RB und BR.','3/5 · 2/5 + 2/5 · 3/5 = 12/25.']]},
+{title:'Gegenereignis',theory:'A und sein Gegenereignis Aᶜ decken zusammen alle Ergebnisse ab und überschneiden sich nicht. Daher gilt P(A) = 1 − P(Aᶜ). Bei „mindestens ein Treffer“ genügt es oft, zuerst den Fall „kein Treffer“ zu berechnen.',lab:'paths',qs:[
+['Welches Gegenereignis gehört zu „mindestens zwei Treffer“?',['Genau zwei Treffer','Höchstens ein Treffer','Kein Treffer'],[1],'Prüfe, welche Trefferzahlen kleiner als zwei sind.','Das Gegenereignis enthält null und einen Treffer.'],
+['Ein fairer Würfel wird dreimal geworfen. Berechne die Wahrscheinlichkeit für mindestens einen Sechser.',null,91/216,'Die Wahrscheinlichkeit für einen Wurf ohne Sechser ist 5/6.','1 − (5/6)³ = 91/216 ≈ 42,13 %.']]},
+{title:'Bernoulli und Binomialformel',theory:'Ein Bernoulli-Versuch unterscheidet Treffer und Niete. Ein Sechser kann zum Beispiel als Treffer gelten, alle anderen Augenzahlen als Niete. Für eine Bernoulli-Kette brauchst du eine feste Versuchszahl n, unabhängige Versuche und dieselbe Trefferwahrscheinlichkeit p. X zählt die Treffer. Für genau k Treffer gilt P(X = k) = C(n,k) · pᵏ · (1−p)ⁿ⁻ᵏ. C(n,k) zählt die Möglichkeiten, k Trefferpositionen unter n Positionen zu wählen.',lab:'chain',qs:[
+['Welche Situationen lassen sich binomial modellieren?',['Acht unabhängige Würfe mit einem fairen Würfel, Treffer = Sechser','Drei Züge aus der gemischten Urne mit Zurücklegen und Mischen, Treffer = Rot','Drei Züge aus derselben gemischten Urne ohne Zurücklegen, Treffer = Rot'],[0,1],'Prüfe, ob die vorausgegangenen Ergebnisse die nächste Trefferwahrscheinlichkeit ändern.','Beim Würfeln und beim Ziehen mit Zurücklegen bleibt p konstant und die Versuche sind unabhängig.'],
+['Wie viele Trefferfolgen mit genau zwei Treffern gibt es bei fünf Versuchen?',null,10,'Wähle zwei der fünf Plätze. Die Reihenfolge bei der Auswahl der Plätze spielt keine Rolle.','C(5,2) = 5 · 4 / 2 = 10.'],
+['Berechne P(X = 2) für n = 5 und p = 0,2.',null,.2048,'Multipliziere die Wahrscheinlichkeit einer Trefferfolge mit deren Anzahl.','10 · 0,2² · 0,8³ = 0,2048.']]},
+{title:'Binomialverteilung erkunden',theory:'Jede Säule zeigt P(X = k). Für „höchstens k“ addierst du ab 0 bis einschließlich k. Für „mindestens k“ addierst du ab k oder rechnest 1 − P(X ≤ k−1). Bei einem Intervall zählen die angegebenen Grenzen mit. Der Erwartungswert μ = n·p gibt die langfristige mittlere Trefferzahl an. Die Varianz ist n·p·(1−p), die Standardabweichung σ ist deren Wurzel und beschreibt die Streuung in der Einheit Treffer.',lab:'binom',qs:[
+['Welche Trefferzahlen umfasst „mindestens 2 und höchstens 4“?',['1','2','3','4','5'],[1,2,3],'Beide Grenzen sind eingeschlossen.','Die Trefferzahlen sind 2, 3 und 4.'],
+['Bestimme P(X ≥ 2) für n = 5 und p = 0,2.',null,.26272,'Subtrahiere P(X = 0) und P(X = 1) von 1.','1 − 0,32768 − 0,4096 = 0,26272.'],
+['Bestimme den Erwartungswert für n = 12 und p = 0,25.',null,3,'Multipliziere n und p.','12 · 0,25 = 3 Treffer im langfristigen Mittel.'],
+['Bestimme die Standardabweichung für n = 12 und p = 0,25.',null,1.5,'Ziehe die Wurzel aus 12 · 0,25 · 0,75.','σ = √2,25 = 1,5 Treffer.']]},
+{title:'Gemischte Übung',theory:'Löse die Aufgaben zuerst ohne Simulation. Nutze die Rückmeldungen, um bei Bedarf gezielt zu einer Station zurückzukehren.',qs:[
+['Typ-1-Format · Ordne zu: Welcher Term liefert bei vier unabhängigen Versuchen mit p = 0,3 die Wahrscheinlichkeit für genau einen Treffer?',['0,3 · 0,7³','4 · 0,3 · 0,7³','1 − 0,7⁴'],[1],'Genau ein Treffer kann an vier verschiedenen Positionen stehen.','Die vier möglichen Trefferpositionen führen zu 4 · 0,3 · 0,7³.'],
+['Typ-1-Format · Aus 4 grünen und 2 gelben Kugeln werden zwei ohne Zurücklegen gezogen. Berechne P(zwei grüne).',null,.4,'Nach der ersten grünen Kugel bleiben drei grüne Kugeln unter fünf.','4/6 · 3/5 = 2/5.'],
+['Typ-2-Format · Ein Roboter legt bei jedem unabhängigen Versuch mit Wahrscheinlichkeit 0,8 ein Teil korrekt ab. X zählt bei fünf Versuchen die korrekt abgelegten Teile. Berechne P(X ≥ 4).',null,.73728,'Addiere die Fälle mit vier und fünf korrekt abgelegten Teilen.','5 · 0,8⁴ · 0,2 + 0,8⁵ = 0,73728.'],
+['Typ-2-Format · Interpretiere das Ergebnis aus der Roboteraufgabe.',['Bei genau 73,728 % der einzelnen Ablagen arbeitet der Roboter korrekt.','Bei vielen Serien aus je fünf Ablagen sind in ungefähr 74 % der Serien mindestens vier Ablagen korrekt.','In jeder Serie sind vier Ablagen korrekt.'],[1],'Welche Beobachtungseinheit hat die berechnete Wahrscheinlichkeit?','Hier geht es um ganze Fünferserien.'],
+['Typ-2-Format · Ein zweiter Roboter hat p = 0,9. Vergleiche die erwartete Zahl korrekter Ablagen bei je fünf Versuchen. Um wie viele ist sie höher?',null,.5,'Berechne für beide Roboter jeweils 5 · p.','4,5 − 4 = 0,5 zusätzliche korrekte Ablagen im Mittel.']],
+reflection:'Begründe schriftlich mit den Modellbedingungen, warum X in der Roboteraufgabe binomialverteilt ist. Erkläre, wie sich deine Einschätzung ändert, wenn sich der Roboter nach jeder Fehlablage neu kalibriert und sich dadurch die Trefferwahrscheinlichkeit ändert.',
+solution:'Fünf Versuche, zwei Ergebnisse je Versuch, unabhängige Ablagen und konstantes p = 0,8. Verändert die Kalibrierung die Trefferwahrscheinlichkeit in Abhängigkeit vom bisherigen Verlauf, fallen die Voraussetzungen für das ursprüngliche Binomialmodell weg.'},
+{title:'SRDP-Selbstcheck',theory:'Bearbeite 20 Aufgaben in vier Stufen. Die Beispiele stammen aus veröffentlichten AHS-Reifeprüfungen und sind für die interaktive Eingabe angepasst. Bei jeder Aufgabe findest du einen Tipp, den Lösungsweg und die Fundstelle. Verwende für die letzten Stufen bei Bedarf ein digitales Rechenwerkzeug.',levels:['Einstieg','Pfadregeln und Binomialformel','Verteilungen und Modellwahl','Mehrschrittige Maturabeispiele'],qs:[
+['Wahlumfrage. Von den zufällig befragten Personen antworten a, weitere b verweigern die Antwort. Welcher Anteil dient als Schätzwert für die Wahrscheinlichkeit einer Antwortverweigerung?',['a/(a+b)','b/a','b/(a+b)','1/b'],[2],'Wer gehört zur gesamten Stichprobe?','b Personen verweigern die Antwort, insgesamt wurden a+b Personen befragt.',[part1,'11. Mai 2026 · Teil 1, Aufgabe 22 · Wahlumfrage']],
+['Zwei Würfe. X zählt die Sechser bei zwei unabhängigen Würfen mit einem fairen Würfel. Welche Werte hat die richtige Verteilung für k = 0, 1 und 2 in dieser Reihenfolge?',['1/36, 10/36, 25/36','25/36, 10/36, 1/36','25/36, 5/36, 1/36','1/3, 1/3, 1/3'],[1],'Berechne zuerst die beiden Randfälle „kein Sechser“ und „zwei Sechser“.','P(X = 0) = (5/6)², P(X = 1) = 2·(1/6)·(5/6), P(X = 2) = (1/6)².',[part1,'7. Mai 2024 · Teil 1, Aufgabe 23 · Wahrscheinlichkeitsverteilung']],
+['Ziehung ohne Zurücklegen. Unter n Kugeln sind 6 rot. Zwei Kugeln werden zufällig nacheinander entnommen. Wähle den Term für die Wahrscheinlichkeit, dass beide gezogenen Kugeln rot sind.',['6/n · 5/(n−1)','6/n · 6/n','6/n + 5/(n−1)','6/n · 5/n'],[0],'Nach der ersten roten Kugel sinken sowohl die Gesamtzahl als auch die Zahl der roten Kugeln um eins.','Für den Pfad Rot–Rot gilt 6/n · 5/(n−1).',[part1,'AHS-SRP · 7. Mai 2024 · Teil 1, Aufgabe 22 · Ziehen von Kugeln']],
+['Entenspiel. Unter 50 Enten tragen 5 eine Markierung. Zwei werden ohne Zurücklegen ausgewählt. X zählt die ausgewählten markierten Enten. Für welchen Wert k gilt P(X = k) = (5/50)·(45/49) + (45/50)·(5/49)?',null,1,'Lies jeden Pfad als Folge aus markiert und unmarkiert.','Jeder der beiden summierten Pfade enthält genau eine markierte Ente. Daher gilt k = 1.',[part2,'17. September 2021 · Teil 2, Aufgabe 25 c) 1) · Maturaball']],
+['Rote und weiße Kugeln. In einem Gefäß liegen 12 rote und 15 weiße Kugeln. Drei Kugeln werden zufällig ohne Zurücklegen gezogen. Zu welchem Ereignis gehört der Term 1 − (15/27 · 14/26 · 13/25)?',['Höchstens eine Kugel ist weiß.','Mindestens eine Kugel ist rot.','Mindestens eine Kugel ist weiß.','Alle Kugeln sind rot.','Höchstens eine Kugel ist rot.','Mindestens zwei Kugeln sind weiß.'],[1],'Beschreibe zuerst das Ereignis, das durch das Produkt dargestellt wird.','Das Produkt gehört zu drei weißen Kugeln. Beim Gegenereignis ist wenigstens eine Kugel rot.',[part1,'AHS-SRP · 18. September 2024 · Teil 1, Aufgabe 22 · Kugeln in einem Gefäß']],
+['Spielwürfel. Ein fairer Würfel wird dreimal unabhängig geworfen. Berechne die Wahrscheinlichkeit, dass genau einer der Würfe eine gerade Augenzahl ergibt.',null,3/8,'Die Trefferwahrscheinlichkeit beträgt 1/2. Wie viele Positionen kann der eine Treffer einnehmen?','Es gibt drei passende Folgen mit Wahrscheinlichkeit (1/2)³. Zusammen ergibt das 3/8.',[part1,'11. Mai 2026 · Teil 1, Aufgabe 23 · Spielwürfel']],
+['Glücksrad. Bei jeder von drei unabhängigen Drehungen gewinnt Katja mit Wahrscheinlichkeit 25 %. Berechne die Wahrscheinlichkeit für genau zwei Gewinne.',null,9/64,'Bestimme die Anzahl der Anordnungen von zwei Gewinnen und einer Niete.','3 · 0,25² · 0,75 = 9/64.',[part2,'17. September 2021 · Teil 2, Aufgabe 25 b) 1) · Maturaball']],
+['Entenspiel und Modellwahl. Unter 50 Enten sind 5 markiert. Beim zufälligen Ziehen von zwei Enten ohne Zurücklegen zählt X die markierten Enten. Welche Begründung erklärt, warum hier keine Binomialverteilung vorliegt?',['Zwei Ziehungen sind für eine Binomialverteilung zu wenig.','Die Anzahl der markierten Enten muss vor dem Ziehen unbekannt sein.','Ob die zweite Ziehung einen Treffer liefert, hängt vom Ergebnis der ersten Ziehung ab.'],[2],'Vergleiche die Trefferchancen im zweiten Zug nach Treffer und nach Niete.','Die Chancen im zweiten Zug sind 4/49 bzw. 5/49. Die Ziehungen sind daher nicht unabhängig.',[part2,'17. September 2021 · Teil 2, Aufgabe 25 c) 2) · Maturaball']],
+['Brettspiel: Figuren ziehen. Ein Säckchen enthält je vier rote, gelbe und blaue Figuren. Isabella entnimmt zufällig vier Figuren ohne Zurücklegen. Berechne die Wahrscheinlichkeit, dass sie nur rote Figuren zieht.',null,1/495,'Multipliziere die vier Astwahrscheinlichkeiten auf dem Pfad Rot–Rot–Rot–Rot.','4/12 · 3/11 · 2/10 · 1/9 = 1/495 ≈ 0,20 %.',[part2,'AHS-SRP · 19. September 2023 · Teil 2, Aufgabe 26 a) 1)']],
+['Erwartungswert. X nimmt die Werte 1, 2, 3, 4 und 5 an. Die zugehörigen Wahrscheinlichkeiten sind der Reihe nach 0,2; p; 0,2; 0,2 und 0,1. Berechne E(X).',null,2.7,'Die Wahrscheinlichkeiten summieren sich auf 1. Bestimme zuerst p.','p = 0,3. Der gewichtete Mittelwert ist 1·0,2 + 2·0,3 + 3·0,2 + 4·0,2 + 5·0,1 = 2,7.',[part1,'17. September 2025 · Teil 1, Aufgabe 23 · Erwartungswert']],
+['Spiel mit Einsatz. Eine Auszahlung von 0, 5 bzw. 25 Euro tritt mit Wahrscheinlichkeit 0,5; 0,4 bzw. 0,1 ein. Nach Abzug des Einsatzes beträgt der mittlere Reingewinn −0,50 Euro. Wie hoch ist der Einsatz in Euro?',null,5,'Berechne zuerst den Erwartungswert der Auszahlung.','Die erwartete Auszahlung beträgt 4,50 Euro. Aus 4,50 − Einsatz = −0,50 folgt ein Einsatz von 5 Euro.',[part1,'22. September 2026 · Teil 1, Aufgabe 23 · Glücksspiel']],
+['Hotel. Von 120 Silvesterreservierungen wird jede im Binomialmodell mit Wahrscheinlichkeit 0,04 storniert. Berechne die Wahrscheinlichkeit für höchstens eine Stornierung.',null,mass(120,.04,0)+mass(120,.04,1),'„Höchstens eine“ umfasst null und eine Stornierung.','P(X ≤ 1) = 0,96^120 + 120·0,04·0,96^119 ≈ '+percent(mass(120,.04,0)+mass(120,.04,1))+'.',[part2,'10. Jänner 2025 · Teil 2, Aufgabe 28 a) 1) · Hotel']],
+['Elektrobauteile. X zählt die defekten Stücke in einer Stichprobe von 100 Bauteilen. Es gilt das Binomialmodell mit p = 0,02. Berechne die Wahrscheinlichkeit für höchstens vier defekte Bauteile.',null,[0,1,2,3,4].reduce((sum,k)=>sum+mass(100,.02,k),0),'Nutze die kumulierte Binomialwahrscheinlichkeit oder addiere fünf Einzelwahrscheinlichkeiten.','P(X ≤ 4) umfasst die Trefferzahlen 0 bis 4 und beträgt ungefähr '+percent([0,1,2,3,4].reduce((sum,k)=>sum+mass(100,.02,k),0))+'.',[part1,'17. September 2025 · Teil 1, Aufgabe 24 · Elektrobauteile']],
+['Biathlon. X zählt die Treffer aus fünf Schüssen und ist binomialverteilt mit Trefferwahrscheinlichkeit p pro Schuss. Wähle den korrekten Term für P(X ≥ 4).',['5p⁴(1−p) + p⁵','p⁴(1−p) + p⁵','1 − p⁴','5p(1−p)⁴ + (1−p)⁵'],[0],'Zerlege in genau vier und genau fünf Treffer.','Bei vier Treffern gibt es fünf mögliche Positionen für die Niete. Bei fünf Treffern gibt es nur eine Folge.',[part2,'3. Mai 2022 · Teil 2, Aufgabe 26 c) 1) · Biathlon']],
+['Farbfehlsichtigkeit. In einem Binomialmodell werden sechs Männer betrachtet, mit Wahrscheinlichkeit 0,08 pro Person für angeborene Farbfehlsichtigkeit. Welche zwei Terme liefern die Wahrscheinlichkeit, dass mehr als drei betroffen sind?',['C(6,4)·0,08⁴·0,92² + C(6,5)·0,08⁵·0,92 + 0,08⁶','0,08⁴·0,92² + 0,08⁵·0,92 + 0,08⁶','15·0,08⁴·0,92² + 6·0,08⁵·0,92 + 0,08⁶','0,92⁶ + 6·0,08·0,92⁵ + 15·0,08²·0,92⁴'],[0,2],'Berechne die Koeffizienten für vier und fünf Treffer.','Mehr als drei bedeutet 4, 5 oder 6 Treffer. C(6,4) = 15 und C(6,5) = 6, daher sind die beiden Terme gleichwertig.',[part1,'22. September 2026 · Teil 1, Aufgabe 24 · Farbfehlsichtigkeit']],
+['Nebenwirkung. Im Modell beträgt die Übelkeitswahrscheinlichkeit nach der Einnahme eines Wirkstoffs pro Person 14 %. Welche Aussage beschreibt 1 − 0,86ⁿ ≥ 0,90 für eine binomial modellierte Stichprobe von n Personen?',['Bei höchstens 90 % der Personen tritt Übelkeit auf.','Die Wahrscheinlichkeit, dass wenigstens eine Person Übelkeit hat, erreicht mindestens 90 %.','Die Wahrscheinlichkeit, dass alle Personen Übelkeit haben, erreicht mindestens 90 %.'],[1],'Wofür steht 0,86ⁿ?','0,86ⁿ ist die Wahrscheinlichkeit für null Fälle. 1 − 0,86ⁿ ist die Wahrscheinlichkeit für mindestens einen Fall.',[part2,'8. Mai 2025 · Teil 2, Aufgabe 26 c) 1) · Wirkstoffe']],
+['Vornamen. Die Zahl der im Jahr 2015 in Oberösterreich geborenen Mädchen mit dem Namen Anna wird binomial mit n = 7041 und p = 0,0526 modelliert. Wähle das gerundete Wertepaar (Erwartungswert; Standardabweichung).',['(370,36; 18,73)','(370,36; 350,86)','(18,73; 370,36)','(370,36; 19,24)'],[0],'Berechne n·p und ziehe die Wurzel aus n·p·(1−p).','Der Erwartungswert beträgt 370,3566. Die Standardabweichung ist √(7041·0,0526·0,9474) ≈ 18,73.',[part2,'8. Mai 2019 · Teil 2, Aufgabe 27 c) · Vornamen in Österreich']],
+['Brettspiel: Terme deuten. Isabella gewinnt jede von n unabhängigen Partien mit Wahrscheinlichkeit 0,6. Ordne diesen Termen in der angegebenen Reihenfolge die passenden Ereignisse zu: ① C(n,n/2)·0,6^(n/2)·0,4^(n/2), ② 1−0,4ⁿ−n·0,6·0,4^(n−1), ③ 1−0,6ⁿ, ④ n·0,6^(n−1)·0,4. Es gilt: n ist gerade und größer als 2.',['① Hälfte gewonnen · ② mindestens zwei gewonnen · ③ mindestens eine verloren · ④ genau eine verloren','① Hälfte gewonnen · ② höchstens eine gewonnen · ③ mindestens eine verloren · ④ genau eine gewonnen','① Hälfte verloren · ② mindestens zwei gewonnen · ③ mindestens eine gewonnen · ④ genau eine verloren'],[0],'Bei ② werden die Fälle ohne Sieg und mit genau einem Sieg abgezogen.','① zählt n/2 Siege. ② zählt zwei oder mehr Siege. ③ schließt ausschließlich Siege aus. ④ zählt eine Niederlage mit n möglichen Positionen.',[part2,'19. September 2023 · Teil 2, Aufgabe 26 b) 1) · Mensch ärgere Dich nicht']],
+['Brettspiel: Partien gewinnen. Die Zahl Y der Siege Isabellas in 14 Partien wird mit einer Binomialverteilung und p = 0,6 modelliert. μ bezeichnet den Erwartungswert, σ die Standardabweichung. Berechne P(μ − σ < Y < μ + σ).',null,[7,8,9,10].reduce((sum,k)=>sum+mass(14,.6,k),0),'Bestimme zuerst μ und σ. Welche ganzen Trefferzahlen liegen strikt zwischen den Grenzen?','μ = 8,4 und σ = √3,36 ≈ 1,833. Die ganzzahligen Werte zwischen den Grenzen sind 7, 8, 9 und 10. Ihre Wahrscheinlichkeiten summieren sich auf '+percent([7,8,9,10].reduce((sum,k)=>sum+mass(14,.6,k),0))+'.',[part2,'AHS-SRP · 19. September 2023 · Teil 2, Aufgabe 26 b) 2)']],
+['E-Books. Unter 500 zufällig ausgewählten Personen wird die Zahl X der E-Book-Nutzenden binomial mit p = 0,12 modelliert. Berechne P(X ≥ 50).',null,1-Array.from({length:50},(_,k)=>mass(500,.12,k)).reduce((a,b)=>a+b,0),'Verwende die kumulierte Wahrscheinlichkeit des Gegenereignisses. Prüfe, wo dessen obere Grenze liegt.','P(X ≥ 50) = 1 − P(X ≤ 49) ≈ '+percent(1-Array.from({length:50},(_,k)=>mass(500,.12,k)).reduce((a,b)=>a+b,0))+'.',[part2,'14. Jänner 2020 · Teil 2, Aufgabe 28 c) 2) · E-Book']]
+]}
+];
+const token = (letter,animated=false) => '<span class="token '+(letter==='R'||letter==='T'?'r ':'')+(animated?'pop':'')+'">'+letter+'</span>';
+function canvas(id, draw){
+  const el=get(id), width=Math.max(260,el.clientWidth), height=Number(el.dataset.height);
+  const ratio=window.devicePixelRatio||1;
+  el.width=width*ratio; el.height=height*ratio;
+  const ctx=el.getContext('2d'); ctx.scale(ratio,ratio);
+  ctx.fillStyle='#172d33'; ctx.font='13px system-ui';
+  draw(ctx,width,height);
+}
+let redraw=null;
+addEventListener('resize',()=>redraw?.());
+labs.dice = box => {
+  box.innerHTML='<h3>Würfel-Labor</h3><p>Vergleiche die Schwankungen am Anfang mit dem Verlauf nach vielen Würfen.</p><div class="row"><button data-count="1">Einmal würfeln</button><button data-count="30">30 Würfe laufen lassen</button><button data-count="300">300 Würfe ergänzen</button><button id="diceReset">Neu starten</button></div><output id="diceOut" aria-live="polite"></output><canvas id="dicePlot" data-height="210" role="img" aria-label="Verlauf der relativen Häufigkeit gerader Zahlen mit Referenzlinie bei 50 Prozent"></canvas>';
+  let series=[], hits=0, face=null;
+  const draw=()=>canvas('dicePlot',(c,w,h)=>{
+    const x=i=>45+i*(w-62)/Math.max(10,series.length), y=p=>h-29-p*(h-47);
+    c.textAlign='right'; [0,.5,1].forEach(p=>{c.fillText(percent(p),40,y(p)+4);c.strokeStyle=p===.5?'#a04413':'#b3ccc5'; c.beginPath();c.moveTo(45,y(p));c.lineTo(w-12,y(p));c.stroke()});
+    c.strokeStyle='#07685f';c.lineWidth=2;c.beginPath();series.forEach((p,i)=>{if(i===0)c.moveTo(x(1),y(p));else c.lineTo(x(i+1),y(p)); if(series.length===1)c.lineTo(x(1)+2,y(p))});c.stroke();
+    c.fillText(series.length+' Würfe',w-10,h-7);
+  });
+  const update=()=>{get('diceOut').innerHTML=series.length?token(face,true)+' '+hits+' gerade von '+series.length+' · '+percent(series.at(-1))+' · Modell: 50 %':'Noch keine Würfe.';draw()};
+  const roll=()=>{face=1+Math.floor(Math.random()*6); hits+=Number(face%2===0);series.push(hits/(series.length+1))};
+  let timer; const buttons=[...box.querySelectorAll('[data-count]')];
+  const stop=()=>{clearInterval(timer);buttons.forEach(b=>b.disabled=false)};
+  box.cleanup=stop;
+  buttons.forEach(b=>b.onclick=()=>{const count=+b.dataset.count;if(count===30&&!matchMedia('(prefers-reduced-motion: reduce)').matches){buttons.forEach(btn=>btn.disabled=true);let remaining=count;timer=setInterval(()=>{roll();if(! --remaining){stop();update()}else draw()},80)}else{for(let i=0;i<count;i++)roll();update()}});
+  get('diceReset').onclick=()=>{stop();series=[];hits=0;face=null;update()};
+  redraw=draw;update();
+};
+const originalUrn=['R','R','R','B','B'];
+labs.urn = box => {
+  box.innerHTML='<h3>Kugeln ziehen und den Pfad verfolgen</h3><div class="row"><label>Ziehungsart <select id="mode"><option value="without">Ohne Zurücklegen</option><option value="with">Mit Zurücklegen</option></select></label><button id="drawBall">Kugel ziehen</button><button id="newUrn">Urne neu füllen</button></div><p id="balls"></p><output id="urnOut" aria-live="polite"></output><canvas id="tree" data-height="265" role="img" aria-label="Baumdiagramm der zwei Ziehungen. Alle Pfade stehen auch in der Tabelle."></canvas><details><summary>Alle Pfade als Tabelle</summary><table><thead><tr><th>Pfad</th><th>1. Ast</th><th>2. Ast</th><th>Produkt</th></tr></thead><tbody id="treeRows"></tbody></table></details>';
+  let balls=[...originalUrn], picks=[];
+  const withReplacement=()=>get('mode').value==='with';
+  const first={R:'3/5',B:'2/5'};
+  const second=(a,b)=>withReplacement()?first[b]:({RR:'2/4',RB:'2/4',BR:'3/4',BB:'1/4'})[a+b];
+  const fraction=s=>{const [a,b]=s.split('/').map(Number);return a/b};
+  const draw=()=>canvas('tree',(c,w)=>{
+    const xs=[27,w*.46,w-34], ends=[32,94,170,232];
+    const edge=(x1,y1,x2,y2,label,on)=>{
+      c.strokeStyle=on?'#a04413':'#85a29d';c.lineWidth=on?4:1.5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+      const x=(x1+x2)/2,y=(y1+y2)/2;c.fillStyle='white';c.fillRect(x-18,y-11,36,19);c.fillStyle='#172d33';c.textAlign='center';c.fillText(label,x,y+3);
+    };
+    ['R','B'].forEach((a,i)=>{
+      const mid=i?201:63;
+      edge(xs[0],132,xs[1],mid,first[a],picks[0]===a);
+      ['R','B'].forEach((b,j)=>{const y=ends[2*i+j];edge(xs[1],mid,xs[2],y,second(a,b),picks.join('')===a+b);c.fillText(a+b,xs[2],y-8)});
+      c.fillText(a,xs[1],mid-9);
+    });c.fillText('Start',xs[0],151);
+  });
+  const update=()=>{
+    get('balls').innerHTML='In der Urne '+balls.map(b=>token(b)).join('');
+    const rows=['RR','RB','BR','BB'].map(path=>{const [a,b]=path;return '<tr><th>'+path+'</th><td>'+first[a]+'</td><td>'+second(a,b)+'</td><td>'+percent(fraction(first[a])*fraction(second(a,b)))+'</td></tr>'});
+    get('treeRows').innerHTML=rows.join('');
+    const [a,b]=picks;
+    get('urnOut').innerHTML=picks.length?'Gezogen '+picks.map((p,i)=>token(p,i===picks.length-1)).join('')+(b?' · P('+a+b+') = '+first[a]+' · '+second(a,b)+' = '+percent(fraction(first[a])*fraction(second(a,b))):' · Nächste Äste: Rot '+second(a,'R')+', Blau '+second(a,'B')):'Rot = R, Blau = B. Starte mit der ersten Ziehung.';
+    get('drawBall').disabled=picks.length===2;draw();
+  };
+  const reset=()=>{balls=[...originalUrn];picks=[];update()};
+  get('newUrn').onclick=reset;get('mode').onchange=reset;
+  get('drawBall').onclick=()=>{if(picks.length===2)return;const i=Math.floor(Math.random()*balls.length);picks.push(balls[i]);if(!withReplacement())balls.splice(i,1);update()};
+  redraw=draw;update();
+};
+labs.paths = box => {
+  box.innerHTML='<h3>Acht mögliche Trefferfolgen</h3><p>Drei unabhängige Versuche, p = 1/2. T steht für Treffer, N für Niete. Jede Folge hat Wahrscheinlichkeit 1/8.</p><div class="row"><button id="event">Ereignis zeigen</button><button id="opposite">Gegenereignis zeigen</button></div><div class="row" id="paths"></div><output id="pathOut" aria-live="polite"></output>';
+  const update=opposite=>{
+    get('paths').innerHTML=['NNN','NNT','NTN','NTT','TNN','TNT','TTN','TTT'].map((p,i)=>'<span class="'+((i===0)===opposite?'good pop':'')+'">'+p+((i===0)===opposite?' ✓':'')+'</span>').join(' ');
+    get('pathOut').textContent=opposite?'Kein Treffer: 1/8.':'Mindestens ein Treffer: 7/8 = 1 − 1/8.';
+  };
+  get('event').onclick=()=>update(false);get('opposite').onclick=()=>update(true);update(false);
+};
+function choose(n,k){
+  let value=1;
+  for(let i=1;i<=Math.min(k,n-k);i++)value=value*(n-i+1)/i;
+  return Math.round(value);
+}
+function mass(n,p,k){return choose(n,k)*p**k*(1-p)**(n-k)}
+labs.chain=box=>{
+  box.innerHTML='<h3>Von einer Trefferfolge zur Binomialformel</h3><p>Vier unabhängige Versuche mit p = 0,3. Lass dir eine Folge für die gewählte Trefferzahl anzeigen und blättere durch die möglichen Anordnungen.</p><div class="row"><label>Trefferzahl <select id="chainK">'+[0,1,2,3,4].map(k=>'<option '+(k===2?'selected':'')+'>'+k+'</option>').join('')+'</select></label><button id="chainNext">Nächste Folge</button><button id="chainRoll">Vier Versuche simulieren</button></div><div id="sequence"></div><output id="chainOut" aria-live="polite"></output>';
+  let index=0;
+  const update=()=>{
+    const k=+get('chainK').value;
+    const sequences=Array.from({length:16},(_,i)=>i.toString(2).padStart(4,'0')).filter(s=>[...s].filter(x=>x==='1').length===k);
+    const s=sequences[index];
+    get('sequence').innerHTML=[...s].map(x=>token(x==='1'?'T':'N',true)).join('');
+    get('chainOut').textContent='Folge '+(index+1)+' von '+sequences.length+' · P(diese Folge) = 0,3^'+k+' · 0,7^'+(4-k)+' = '+percent(.3**k*.7**(4-k))+' · P(X = '+k+') = '+percent(mass(4,.3,k));
+    get('chainNext').disabled=sequences.length===1;
+  };
+  get('chainK').onchange=()=>{index=0;update()};
+  get('chainNext').onclick=()=>{index=(index+1)%choose(4,+get('chainK').value);update()};
+  get('chainRoll').onclick=()=>{
+    const s=Array.from({length:4},()=>Math.random()<.3?'T':'N');
+    get('sequence').innerHTML=s.map(x=>token(x,true)).join('');
+    get('chainOut').textContent='Simuliert: '+s.filter(x=>x==='T').length+' Treffer in dieser Serie.';
+    get('chainNext').disabled=false;index=-1;
+  };
+  update();
+};
+labs.binom=box=>{
+  box.innerHTML='<h3>Verteilung verändern und Ereignisse markieren</h3><div class="row"><label>Versuche n <input id="bn" type="range" min="1" max="30" value="5"><span id="bnv"></span></label><label>Trefferwahrscheinlichkeit p <input id="bp" type="range" min="0" max="100" value="20"><span id="bpv"></span></label></div><div class="row"><label>Ereignis <select id="bm"><option value="eq">Genau k</option><option value="le">Höchstens k</option><option value="ge">Mindestens k</option><option value="between">Von k bis m</option></select></label><label>k <input id="bk" type="number" min="0" value="2" style="width:4.5rem"></label><label id="bmLabel" hidden>m <input id="bmax" type="number" min="0" value="4" style="width:4.5rem"></label></div><canvas id="hist" data-height="245" role="img" aria-label="Säulendiagramm der Binomialverteilung. Markierte Säulen gehören zum Ereignis. Exakte Auswahl in der Tabelle."></canvas><output id="binOut" aria-live="polite"></output><details><summary>Wahrscheinlichkeiten als Tabelle</summary><table><thead><tr><th>k</th><th>P(X = k)</th><th>Im Ereignis</th></tr></thead><tbody id="distRows"></tbody></table></details>';
+  const update=()=>{
+    const n=+get('bn').value,p=+get('bp').value/100,m=get('bm').value;
+    const k=Math.max(0,Math.min(n,Math.trunc(+get('bk').value))),end=Math.max(k,Math.min(n,Math.trunc(+get('bmax').value)));
+    get('bnv').textContent=n;get('bpv').textContent=percent(p);get('bk').max=n;get('bmax').max=n;get('bmax').min=k;get('bmLabel').hidden=m!=='between';
+    const selected=i=>({eq:i===k,le:i<=k,ge:i>=k,between:i>=k&&i<=end})[m];
+    const values=Array.from({length:n+1},(_,i)=>mass(n,p,i));
+    const total=values.reduce((sum,v,i)=>sum+(selected(i)?v:0),0);
+    const expression={eq:'X = '+k,le:'X ≤ '+k,ge:'X ≥ '+k,between:k+' ≤ X ≤ '+end}[m];
+    get('binOut').textContent='P('+expression+') = '+percent(total)+' · μ = '+num(n*p)+' · Var(X) = '+num(n*p*(1-p))+' · σ = '+num(Math.sqrt(n*p*(1-p)))+' · Markierte Säulen: orange.';
+    get('distRows').innerHTML=values.map((v,i)=>'<tr><th scope="row">'+i+'</th><td>'+percent(v)+'</td><td>'+(selected(i)?'Ja':'—')+'</td></tr>').join('');
+    canvas('hist',(c,w,h)=>{
+      const dx=(w-62)/(n+1), base=h-32, scale=(base-22)/Math.max(...values);
+      c.textAlign='right';
+      for(let j=0;j<=4;j++){
+        const y=base-j*(base-22)/4;
+        c.fillStyle='#172d33';c.fillText(percent(Math.max(...values)*j/4),51,y+4);
+        c.strokeStyle='#cbded8';c.beginPath();c.moveTo(55,y);c.lineTo(w-5,y);c.stroke();
+      }
+      values.forEach((v,i)=>{const x=55+i*dx;c.fillStyle=selected(i)?'#a04413':'#07685f';c.fillRect(x+dx*.12,base-v*scale,dx*.76,v*scale);if(dx>=18||i%5===0||i===n){c.fillStyle='#172d33';c.textAlign='center';c.fillText(i,x+dx*.5,base+17)}});
+    });
+  };
+  box.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{if(el.id==='bn'){get('bk').value=Math.min(+get('bk').value,+el.value);get('bmax').value=Math.min(+get('bmax').value,+el.value)}update()});
+  for(const id of ['bk','bmax'])get(id).onchange=()=>{const el=get(id);el.value=Math.max(+el.min,Math.min(+el.max,Math.trunc(+el.value)));if(+get('bmax').value<+get('bk').value)get('bmax').value=get('bk').value;update()};
+  redraw=update;update();
+};
+const previousStorageKey='wahrscheinlichkeit-8ahs-v1';
+const expandedFromKey='wahrscheinlichkeit-8ahs-v2';
+const storageKey='wahrscheinlichkeit-8ahs-v3';
+let solved=new Set(), current=0;
+try{
+  const stored=localStorage.getItem(storageKey);
+  const prior=localStorage.getItem(expandedFromKey);
+  const saved=JSON.parse(stored||prior||localStorage.getItem(previousStorageKey)||'{}');
+  const previousIndex=index=>index>3?index-1:index===3?2:index;
+  solved=new Set(stored?saved.solved||[]:(saved.solved||[]).flatMap(id=>{
+    const [i,j]=id.split('-').map(Number);
+    if(prior)return [i+'-'+(i===6?[2,4,8,18][j]:j)];
+    return i===3?[]:[previousIndex(i)+'-'+j];
+  }));
+  const index=stored||prior?saved.current:previousIndex(saved.current);
+  if(stations[index])current=index;
+}catch{}
+const total=stations.reduce((sum,s)=>sum+s.qs.length,0);
+function updateProgress(){
+  get('status').textContent=solved.size+' von '+total+' Selbstcheck-Aufgaben richtig gelöst';
+  get('progress').max=total;get('progress').value=solved.size;
+  get('nav').querySelectorAll('button').forEach((b,i)=>{
+    const done=stations[i].qs.every((q,j)=>solved.has(i+'-'+j));
+    b.textContent=(i+1)+'. '+stations[i].title+(done?' ✓':'');
+    if(i===current)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  try{localStorage.setItem(storageKey,JSON.stringify({current,solved:[...solved]}))}catch{}
+}
+function parseAnswer(raw){
+  const value=raw.trim().replace(/\s/g,'').replace(/,/g,'.');
+  const decimal='[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)';
+  const match=value.match(new RegExp('^('+decimal+')(?:(%)|/('+decimal+'))?$'));
+  if(!match)return NaN;
+  return Number(match[1])/(match[2]?100:match[3]!==undefined?Number(match[3]):1);
+}
+function exercise(q,index){
+  const [prompt,options,answer,hint,solution,source]=q;
+  const id=current+'-'+index;
+  const form=document.createElement('form');form.className='exercise';
+  const fields=options?options.map((o,j)=>'<label class="option"><input type="'+(answer.length===1?'radio':'checkbox')+'" name="value" value="'+j+'"> '+o+'</label>').join(''):'<label>Dein Ergebnis <input type="text" name="value" placeholder="z. B. 0,25 oder 1/4" autocomplete="off"></label><small> Dezimalzahl, Bruch oder Prozent. Runde bei Bedarf auf vier Dezimalstellen bzw. zwei Prozent-Nachkommastellen.</small>';
+  form.innerHTML='<fieldset><legend>'+(index+1)+'. '+prompt+'</legend>'+fields+'</fieldset><p><button class="primary">Prüfen</button></p><output aria-live="polite">'+(solved.has(id)?'Bereits richtig gelöst.':'')+'</output><details><summary>Tipp</summary><p>'+hint+'</p></details><details><summary>Lösungsweg</summary><p>'+solution+'</p></details>';
+  if(source)form.insertAdjacentHTML('beforeend','<p><small><a href="'+source[0]+'" target="_blank" rel="noopener">'+source[1]+' (offizielle Aufgabensammlung)</a></small></p>');
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const values=new FormData(form).getAll('value');
+    const actual=options?values.map(Number):parseAnswer(values[0]||'');
+    const valid=options?values.length>0:Number.isFinite(actual);
+    const correct=valid&&(options?actual.length===answer.length&&actual.every(x=>answer.includes(x)):Math.abs(actual-answer)<=.000051);
+    const feedback=form.querySelector('output');
+    feedback.className=correct?'good':'retry';
+    feedback.textContent=correct?'Richtig. '+solution:valid?'Überprüfe deinen Ansatz. Der Tipp hilft beim nächsten Versuch.':options?'Wähle eine Antwort aus.':'Gib eine Zahl, einen gültigen Bruch oder einen Prozentwert ein.';
+    if(correct){solved.add(id);updateProgress()}
+  };
+  return form;
+}
+function render(index,focus=false){
+  get('stage').querySelector('.lab')?.cleanup?.();
+  redraw=null;current=index;
+  const station=stations[index], section=document.createElement('section');
+  section.innerHTML='<h2 tabindex="-1">'+(index+1)+'. '+station.title+'</h2><p>'+station.theory+'</p>';
+  get('stage').replaceChildren(section);
+  if(station.lab){
+    const lab=document.createElement('div');lab.className='lab';section.append(lab);labs[station.lab](lab);
+  }
+  section.insertAdjacentHTML('beforeend','<h3>Selbstcheck</h3>');
+  station.qs.forEach((q,i)=>{
+    if(station.levels && i%5===0){
+      const heading=document.createElement('h3');
+      heading.textContent='Stufe '+(i/5+1)+' · '+station.levels[i/5];
+      section.append(heading);
+    }
+    section.append(exercise(q,i));
+  });
+  if(station.reflection)section.insertAdjacentHTML('beforeend','<div class="exercise"><h3>Modell begründen</h3><label for="reflection">'+station.reflection+'</label><p><textarea rows="4" id="reflection" style="width:100%;font:inherit"></textarea></p><details><summary>Mit der Musterlösung vergleichen</summary><p>'+station.solution+'</p></details></div>');
+  const reflection=get('reflection');
+  if(reflection){
+    try{reflection.value=localStorage.getItem(storageKey+'-reflection')??localStorage.getItem(expandedFromKey+'-reflection')??localStorage.getItem(previousStorageKey+'-reflection')??''}catch{}
+    reflection.oninput=()=>{try{localStorage.setItem(storageKey+'-reflection',reflection.value)}catch{}};
+  }
+  const paging=get('paging');paging.replaceChildren();
+  for(const [target,label] of [[index-1,'← Vorige Station'],[index+1,'Nächste Station →']]){
+    if(!stations[target])continue;
+    const b=document.createElement('button');b.textContent=label;b.onclick=()=>render(target,true);paging.append(b);
+  }
+  updateProgress();
+  if(focus){section.querySelector('h2').focus({preventScroll:true});section.scrollIntoView({block:'start'})}
+}
+stations.forEach((s,i)=>{
+  const b=document.createElement('button');b.onclick=()=>render(i,true);get('nav').append(b);
+});
+render(current);
+</script>
+</html>
